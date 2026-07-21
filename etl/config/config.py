@@ -1,0 +1,12 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+GA4_PROPERTY_ID = os.getenv("GA4_PROPERTY_ID")
+GA4_AUTH_MODE = os.getenv("GA4_AUTH_MODE", "oauth")
+
+GOOGLE_APPLICATION_CREDENTIALS = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
+GA4_OAUTH_CLIENT_ID = os.getenv("GA4_OAUTH_CLIENT_ID")
+GA4_OAUTH_CLIENT_SECRET = os.getenv("GA4_OAUTH_CLIENT_SECRET")
+GA4_OAUTH_TOKEN_FILE = os.getenv("GA4_OAUTH_TOKEN_FILE")

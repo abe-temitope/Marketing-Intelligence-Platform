@@ -1,0 +1,16 @@
+# Environment & credentials — never commit these
+.env
+*.json
+!package.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Local logs
+logs/
+*.log
+
+# Editor settings
+.vscode/
