@@ -1,11 +1,10 @@
-import os
+from etl.connector import auth
 from etl.config import config
 from google.analytics.data_v1beta import BetaAnalyticsDataClient
 from google.analytics.data_v1beta.types import CheckCompatibilityRequest, Dimension, Metric
 
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = config.GOOGLE_APPLICATION_CREDENTIALS
-
-client = BetaAnalyticsDataClient()
+credentials = auth.get_credentials()
+client = BetaAnalyticsDataClient(credentials=credentials)
 
 
 def check(label, dimensions, metrics):
@@ -32,7 +31,7 @@ check(
 )
 
 check(
-    "Check 2: eventName + Channel/Campaign + conversions",
+    "Check 2: eventName + Channel/Campaign + keyEvents",
     dimensions=["eventName", "sessionDefaultChannelGroup", "sessionCampaignName"],
     metrics=["keyEvents"],
 )

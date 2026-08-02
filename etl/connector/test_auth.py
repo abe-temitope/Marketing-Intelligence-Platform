@@ -1,57 +1,37 @@
-from google_auth_oauthlib.flow import InstalledAppFlow
-from google.analytics.data_v1beta import BetaAnalyticsDataClient
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
+from etl.connector import auth
 from etl.config import config
-import os
+from google.analytics.data_v1beta import BetaAnalyticsDataClient
+from google.analytics.data_v1beta.types import CheckCompatibilityRequest, Dimension, Metric
+
+credentials = auth.get_credentials()
+client = BetaAnalyticsDataClient(credentials=credentials)
 
 
-SCOPES = [
-    "https://www.googleapis.com/auth/analytics.readonly"
-]
+def check(label, dimensions, metrics):
+    request = CheckCompatibilityRequest(
+        property=f"properties/{config.GA4_PROPERTY_ID}",
+        dimensions=[Dimension(name=d) for d in dimensions],
+        metrics=[Metric(name=m) for m in metrics],
+    )
+    response = client.check_compatibility(request)
 
-TOKEN_FILE = config.GA4_OAUTH_TOKEN_FILE
-CLIENT_SECRET_FILE = "credentials/oauth_client_secret.json"
-
-
-def get_credentials():
-    creds = None
-
-    if os.path.exists(TOKEN_FILE):
-        creds = Credentials.from_authorized_user_file(
-            TOKEN_FILE,
-            SCOPES
-        )
-
-    if not creds or not creds.valid:
-
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-
-        else:
-            flow = InstalledAppFlow.from_client_secrets_file(
-                CLIENT_SECRET_FILE,
-                SCOPES
-            )
-
-            creds = flow.run_local_server(port=0)
-
-        with open(TOKEN_FILE, "w") as token:
-            token.write(creds.to_json())
-
-    return creds
+    print(f"\n=== {label} ===")
+    print("Dimensions:")
+    for d in response.dimension_compatibilities:
+        print(f"  {d.dimension_metadata.api_name}: {d.compatibility.name}")
+    print("Metrics:")
+    for m in response.metric_compatibilities:
+        print(f"  {m.metric_metadata.api_name}: {m.compatibility.name}")
 
 
-credentials = get_credentials()
-
-client = BetaAnalyticsDataClient(
-    credentials=credentials
+check(
+    "Check 1: Geography + Channel",
+    dimensions=["country", "city", "sessionDefaultChannelGroup", "sessionSource", "sessionMedium", "sessionCampaignName"],
+    metrics=["sessions", "keyEvents"],
 )
 
-metadata = client.get_metadata(
-    name=f"properties/{config.GA4_PROPERTY_ID}/metadata"
-)
-
-print(
-    f"Connected successfully. Found {len(metadata.dimensions)} dimensions and {len(metadata.metrics)} metrics available."
+check(
+    "Check 2: eventName + Channel/Campaign + keyEvents",
+    dimensions=["eventName", "sessionDefaultChannelGroup", "sessionCampaignName"],
+    metrics=["keyEvents"],
 )
